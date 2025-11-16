@@ -6,6 +6,7 @@ Web crawler để thu thập dữ liệu sản phẩm từ Lazada Vietnam, sử 
 
 - Anti-bot detection với undetected-chromedriver
 - 2 chế độ crawl: URL mode và Category mode
+- **Automatic pagination** - Tự động crawl nhiều trang để lấy đủ số lượng sản phẩm
 - CAPTCHA handling (manual solving)
 - Thu thập dữ liệu đầy đủ: title, price, description, images, stock
 - Export JSON với timestamp
@@ -64,10 +65,15 @@ LAZADA_CATEGORIES = [
     {
         'name': 'Trang phục nam',
         'url': 'https://www.lazada.vn/catalog/?q=Trang%20ph%E1%BB%A5c%20nam',
-        'maxProducts': 50
+        'maxProducts': 50  # Có thể set bất kỳ số nào (100, 500, 1000...)
     },
 ]
 ```
+
+**Lưu ý về maxProducts:**
+- Crawler sẽ **tự động crawl nhiều trang** để lấy đủ số lượng bạn yêu cầu
+- Ví dụ: `maxProducts: 200` → Crawler sẽ tự động crawl 5-6 trang (mỗi trang ~40 sản phẩm)
+- Giới hạn tối đa: 50 trang (~2000 sản phẩm)
 
 2. Chạy crawler:
 
@@ -155,6 +161,12 @@ Crawler sử dụng nhiều kỹ thuật để tránh bị phát hiện:
 
 - URL mode: ~15 giây/sản phẩm
 - Category mode: ~30-90 phút cho 6 categories (50 sản phẩm/category)
+- Pagination: ~5-10 giây/trang (mỗi trang ~40 sản phẩm)
+
+**Ước tính thời gian:**
+- 100 sản phẩm: ~15-20 phút (3 trang)
+- 500 sản phẩm: ~60-90 phút (12-13 trang)
+- 1000 sản phẩm: ~120-180 phút (25 trang)
 
 ## Lưu ý quan trọng
 

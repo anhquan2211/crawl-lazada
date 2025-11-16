@@ -66,20 +66,25 @@ class LazadaCrawler:
         except Exception as e:
             print(f'   Scroll error: {e}')
 
-    def get_product_links(self, category_url: str, max_products: int = 50) -> List[str]:
-        print(f'   Loading category: {category_url}')
-
+    def get_product_links_from_page(self, page_url: str) -> List[str]:
         try:
-            self.driver.get(category_url)
+            self.driver.get(page_url)
             self.delay(3, 5)
 
             if self.detect_captcha():
                 self.handle_captcha()
+                self.driver.refresh()
+                self.delay(3, 5)
 
             print('   Scrolling to load products...')
-            for _ in range(5):
+            for i in range(8):
                 self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight)")
-                self.delay(1, 2)
+                self.delay(0.5, 1)
+                if i % 2 == 0:
+                    self.driver.execute_script("window.scrollTo(0, document.body.scrollHeight / 2)")
+                    self.delay(0.3, 0.5)
+
+            self.delay(2, 3)
 
             html = self.driver.page_source
             soup = BeautifulSoup(html, 'html.parser')
@@ -98,6 +103,7 @@ class LazadaCrawler:
 
             for selector in selectors:
                 elements = soup.select(selector)
+                print(f'   Selector "{selector}": found {len(elements)} elements')
 
                 for el in elements:
                     href = el.get('href', '')
@@ -118,17 +124,62 @@ class LazadaCrawler:
                             links.append(clean_url)
                             seen.add(clean_url)
 
-                if len(links) >= max_products:
+            print(f'   Extracted {len(links)} unique product links')
+            return links
+
+        except Exception as e:
+            print(f'   Error getting product links from page: {e}')
+            return []
+
+    def get_product_links(self, category_url: str, max_products: int = 50) -> List[str]:
+        print(f'   Loading category: {category_url}')
+
+        all_links = []
+        seen = set()
+        page = 1
+        max_pages = 50
+
+        try:
+            while len(all_links) < max_products and page <= max_pages:
+                if '?' in category_url:
+                    page_url = f'{category_url}&page={page}'
+                else:
+                    page_url = f'{category_url}?page={page}'
+
+                print(f'   Crawling page {page}...')
+                page_links = self.get_product_links_from_page(page_url)
+
+                if not page_links:
+                    print(f'   No products found on page {page}, stopping pagination')
                     break
 
-            product_links = links[:max_products]
-            print(f'   Found {len(product_links)} product links\n')
+                new_links = 0
+                for link in page_links:
+                    if link not in seen and len(all_links) < max_products:
+                        all_links.append(link)
+                        seen.add(link)
+                        new_links += 1
+
+                print(f'   Page {page}: Found {new_links} new products (Total: {len(all_links)}/{max_products})')
+
+                if new_links == 0:
+                    print(f'   No new products on page {page}, stopping pagination')
+                    break
+
+                if len(all_links) >= max_products:
+                    break
+
+                page += 1
+                self.delay(2, 4)
+
+            product_links = all_links[:max_products]
+            print(f'   Total found: {len(product_links)} product links from {page} pages\n')
 
             return product_links
 
         except Exception as e:
             print(f'   Error getting product links: {e}')
-            return []
+            return all_links[:max_products] if all_links else []
 
     def get_title(self, soup: BeautifulSoup) -> str:
         try:
