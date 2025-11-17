@@ -131,12 +131,13 @@ class LazadaCrawler:
             print(f'   Error getting product links from page: {e}')
             return []
 
-    def get_product_links(self, category_url: str, max_products: int = 50) -> List[str]:
+    def get_product_links(self, category_url: str, max_products: int = 50, start_page: int = 1) -> List[str]:
         print(f'   Loading category: {category_url}')
+        print(f'   Starting from page: {start_page}')
 
         all_links = []
         seen = set()
-        page = 1
+        page = start_page
         max_pages = 50
 
         try:
@@ -364,7 +365,7 @@ class LazadaCrawler:
             print(f'   Error: {e}')
             return None
 
-    def crawl_category(self, category: Dict) -> List[Dict]:
+    def crawl_category(self, category: Dict, start_page: int = 1) -> List[Dict]:
         print(f'\nCrawling category: {category["name"]}')
         print(f'URL: {category["url"]}')
 
@@ -373,7 +374,8 @@ class LazadaCrawler:
         try:
             product_links = self.get_product_links(
                 category['url'],
-                category.get('maxProducts', 50)
+                category.get('maxProducts', 50),
+                start_page
             )
 
             if not product_links:
@@ -447,11 +449,12 @@ class LazadaCrawler:
                 self.driver.quit()
                 print('\nBrowser closed')
 
-    def crawl_by_categories(self, categories: List[Dict]):
+    def crawl_by_categories(self, categories: List[Dict], start_page: int = 1):
         print('Lazada Crawler Started (Category Mode)')
         print('=' * 60)
         print(f'Total categories: {len(categories)}')
         print(f'Products per category: {categories[0].get("maxProducts", 50) if categories else 50}')
+        print(f'Start page: {start_page}')
         print(f'Estimated time: 30-90 minutes\n')
 
         options = uc.ChromeOptions()
@@ -466,7 +469,7 @@ class LazadaCrawler:
             self.driver.set_window_size(1920, 1080)
 
             for category in categories:
-                self.crawl_category(category)
+                self.crawl_category(category, start_page)
 
                 print('Waiting before next category...')
                 self.delay(5, 10)
@@ -512,6 +515,17 @@ class LazadaCrawler:
 def main():
     mode = sys.argv[1] if len(sys.argv) > 1 else 'urls'
 
+    # Parse page parameter (e.g., page=5)
+    start_page = 1
+    for arg in sys.argv:
+        if arg.startswith('page='):
+            try:
+                page_num = int(arg.split('=')[1])
+                if page_num > 0:
+                    start_page = page_num
+            except ValueError:
+                pass
+
     crawler = LazadaCrawler()
 
     if mode in ['categories', 'category']:
@@ -523,7 +537,7 @@ def main():
                 print('Please add categories to lazada_categories.py')
                 sys.exit(1)
 
-            crawler.crawl_by_categories(LAZADA_CATEGORIES)
+            crawler.crawl_by_categories(LAZADA_CATEGORIES, start_page)
 
         except ImportError:
             print('Error: Could not load lazada_categories.py')
@@ -552,8 +566,9 @@ if __name__ == '__main__':
      Lazada Crawler for Vietnam Market
 
   Usage:
-    python lazada_crawler.py          (URLs)
-    python lazada_crawler.py category
+    python lazada_crawler.py               (URLs)
+    python lazada_crawler.py category      (Category mode)
+    python lazada_crawler.py category page=5 (Start from page 5)
 ===============================================
     """)
 

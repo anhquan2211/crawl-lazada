@@ -87,6 +87,23 @@ hoặc
 python lazada_crawler.py categories
 ```
 
+### Mode 3: Crawl từ trang cụ thể (Start Page)
+
+Nếu bạn không muốn crawl từ trang 1 mà muốn bắt đầu từ trang khác (ví dụ: trang 5, 6), sử dụng tham số `page`:
+
+```bash
+# Bắt đầu crawl từ trang 5
+python lazada_crawler.py category page=5
+
+# Bắt đầu crawl từ trang 10
+python lazada_crawler.py category page=10
+```
+
+**Lưu ý:**
+- Tham số `page` chỉ áp dụng cho category mode
+- Crawler sẽ bắt đầu từ trang bạn chỉ định và tiếp tục crawl các trang tiếp theo cho đến khi đạt được `maxProducts`
+- Ví dụ: `page=5` với `maxProducts=50` → Crawler sẽ crawl từ trang 5, 6, 7,... cho đến khi có đủ 50 sản phẩm
+
 ## Output
 
 Kết quả được lưu trong thư mục `data/` với format:
